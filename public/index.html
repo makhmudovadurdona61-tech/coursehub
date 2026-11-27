@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CourseHub — Kurslar</title><link rel="stylesheet" href="style.css"></head><body>
+<header><a href="/">Course<span>Hub</span></a><span class="mu">Kurslar va talabalarni boshqarish</span></header>
+<main>
+<div class="card"><h2 id="ft">Yangi kurs</h2><div id="fm"></div>
+<form id="f"><label>Kurs nomi<input name="title" required maxlength="100"></label>
+<label>O‘qituvchi<input name="teacher" required maxlength="80"></label>
+<label>O‘rinlar soni<input name="capacity" type="number" min="1" max="500" value="20" required></label>
+<label class="full">Tavsif<textarea name="description" rows="2" maxlength="500"></textarea></label>
+<div class="row full"><button class="pr" id="sb">Saqlash</button><button type="button" id="cn" hidden>Bekor qilish</button></div></form></div>
+<div class="toolbar"><input id="q" placeholder="Kurs yoki o‘qituvchi bo‘yicha qidirish..."><label class="row" style="align-items:center"><input type="checkbox" id="av" style="width:auto"> Faqat bo‘sh o‘rinli</label></div>
+<div id="list"></div></main>
+<script src="api.js"></script>
+<script>
+const f=document.getElementById('f'),list=document.getElementById('list'),fm=document.getElementById('fm');
+let editId=null,courses=[],t;
+async function load(){
+  list.innerHTML=loading();
+  try{
+    const qs=new URLSearchParams({search:q.value,available:av.checked?'1':'0'});
+    courses=await api('/api/courses?'+qs);
+    if(!courses.length){list.innerHTML='<div class="state">Kurslar topilmadi. Yangi kurs qo‘shing.</div>';return}
+    list.innerHTML='<div class="grid">'+courses.map(c=>{const p=Math.round(c.enrolled/c.capacity*100);return `<div class="card item"><h2>${esc(c.title)}</h2>
+    <div class="mu">👨‍🏫 ${esc(c.teacher)}</div><div>${esc(c.description)}</div>
+    <div class="bar"><i class="${p>=100?'full':''}" style="width:${p}%"></i></div><div class="mu">${c.enrolled}/${c.capacity} o‘rin band${p>=100?' · TO‘LGAN':''}</div>
+    <div class="row"><a href="course.html?id=${c.id}"><button class="pr" type="button">Talabalar</button></a><button onclick="edit(${c.id})">Tahrirlash</button><button class="dn" onclick="del(${c.id})">O‘chirish</button></div></div>`}).join('')+'</div>';
+  }catch(e){list.innerHTML=`<div class="state err">${esc(e.message)} <br><button onclick="load()">Qayta urinish</button></div>`}
+}
+function reset(){editId=null;f.reset();f.capacity.value=20;ft.textContent='Yangi kurs';cn.hidden=true}
+function edit(id){const c=courses.find(x=>x.id===id);editId=id;for(const k of['title','teacher','capacity','description'])f[k].value=c[k];ft.textContent='Kursni tahrirlash';cn.hidden=false;scrollTo({top:0,behavior:'smooth'})}
+async function del(id){if(!confirm('Kurs va unga yozilgan barcha talabalar o‘chiriladi. Davom etasizmi?'))return;try{await api('/api/courses/'+id,{method:'DELETE'});load()}catch(e){flash(fm,e.message)}}
+f.onsubmit=async e=>{e.preventDefault();sb.disabled=true;flash(fm,'');
+  try{await api(editId?'/api/courses/'+editId:'/api/courses',{method:editId?'PUT':'POST',body:Object.fromEntries(new FormData(f))});flash(fm,editId?'Kurs yangilandi':'Kurs qo‘shildi','ok');reset();load()}
+  catch(e){flash(fm,e.message)}finally{sb.disabled=false}};
+cn.onclick=reset;q.oninput=()=>{clearTimeout(t);t=setTimeout(load,300)};av.onchange=load;load();
+</script></body></html>

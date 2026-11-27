@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CourseHub — Talabalar</title><link rel="stylesheet" href="style.css"></head><body>
+<header><a href="/">Course<span>Hub</span></a><a href="/" class="mu" style="font-size:14px;font-weight:600">← Kurslar</a></header>
+<main><div id="info" class="card">Yuklanmoqda...</div>
+<div class="card"><h2 id="ft">Talabani yozish</h2><div id="fm"></div>
+<form id="f"><label>Ism familiya<input name="student_name" required maxlength="80"></label>
+<label>Email<input name="email" type="email" required></label>
+<div class="row full"><button class="pr" id="sb">Saqlash</button><button type="button" id="cn" hidden>Bekor qilish</button></div></form></div>
+<div class="toolbar"><input id="q" placeholder="Ism yoki email bo‘yicha qidirish..."></div>
+<div id="list"></div></main>
+<script src="api.js"></script>
+<script>
+const id=new URLSearchParams(location.search).get('id'),f=document.getElementById('f'),list=document.getElementById('list'),fm=document.getElementById('fm');
+let editId=null,rows=[],t;
+async function info(){try{const c=await api('/api/courses/'+id);document.title='CourseHub — '+c.title;
+  info_.innerHTML=`<h1>${esc(c.title)}</h1><div class="mu">👨‍🏫 ${esc(c.teacher)}</div><p>${esc(c.description)}</p><div class="bar"><i class="${c.enrolled>=c.capacity?'full':''}" style="width:${c.enrolled/c.capacity*100}%"></i></div><div class="mu">${c.enrolled}/${c.capacity} o‘rin band</div>`}
+  catch(e){info_.innerHTML=`<div class="state err">${esc(e.message)}</div>`;f.hidden=true}}
+const info_=document.getElementById('info');
+async function load(){list.innerHTML=loading();
+  try{rows=await api('/api/enrollments?course_id='+encodeURIComponent(id)+'&search='+encodeURIComponent(q.value));
+    if(!rows.length){list.innerHTML='<div class="state">Hozircha talabalar yo‘q.</div>';return}
+    list.innerHTML='<div class="card tw"><table><tr><th>Ism</th><th>Email</th><th></th></tr>'+rows.map(r=>`<tr><td>${esc(r.student_name)}</td><td>${esc(r.email)}</td><td class="row"><button onclick="edit(${r.id})">Tahrirlash</button><button class="dn" onclick="del(${r.id})">Chiqarish</button></td></tr>`).join('')+'</table></div>'}
+  catch(e){list.innerHTML=`<div class="state err">${esc(e.message)}<br><button onclick="load()">Qayta urinish</button></div>`}}
+function reset(){editId=null;f.reset();ft.textContent='Talabani yozish';cn.hidden=true}
+function edit(i){const r=rows.find(x=>x.id===i);editId=i;f.student_name.value=r.student_name;f.email.value=r.email;ft.textContent='Talabani tahrirlash';cn.hidden=false;scrollTo({top:0,behavior:'smooth'})}
+async function del(i){if(!confirm('Talaba kursdan chiqarilsinmi?'))return;try{await api('/api/enrollments/'+i,{method:'DELETE'});load();info()}catch(e){flash(fm,e.message)}}
+f.onsubmit=async e=>{e.preventDefault();sb.disabled=true;flash(fm,'');const b=Object.fromEntries(new FormData(f));
+  try{await api(editId?'/api/enrollments/'+editId:'/api/enrollments',{method:editId?'PUT':'POST',body:editId?b:{...b,course_id:Number(id)}});flash(fm,'Saqlandi','ok');reset();load();info()}
+  catch(e){flash(fm,e.message)}finally{sb.disabled=false}};
+cn.onclick=reset;q.oninput=()=>{clearTimeout(t);t=setTimeout(load,300)};info();load();
+</script></body></html>
