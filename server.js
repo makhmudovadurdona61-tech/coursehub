@@ -3,6 +3,12 @@ const express = require('express');
 const path = require('path');
 const db = require('./db');
 
+
+const mongoose = require('mongoose');
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => app.listen(PORT, () => console.log('ishladi')))
+  .catch(e => console.error(e.message));
+
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));

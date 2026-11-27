@@ -3,7 +3,16 @@
   "version": "1.0.0",
   "description": "CourseHub - EdTech: kurslar va talabalarni boshqarish",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "better-sqlite3": "^12.4.1", "dotenv": "^16.4.5", "express": "^4.19.2" }
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^9.13.1"
+  }
 }
